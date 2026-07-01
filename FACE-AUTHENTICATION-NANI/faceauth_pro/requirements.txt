@@ -1,0 +1,37 @@
+# ─────────────────────────────────────────────────
+#  Face Authentication System – Python Dependencies
+# ─────────────────────────────────────────────────
+
+# Web Framework
+flask==3.1.3
+flask-jwt-extended==4.7.4
+flask-cors==6.0.5
+
+
+# Database
+pymongo==4.7.3
+
+# Security
+bcrypt==4.1.3
+python-dotenv==1.0.1
+
+# Face Recognition & Computer Vision
+opencv-python>=4.9.0.80          # Full OpenCV with contrib modules (LBPH, Eigen, Fisher)
+opencv-contrib-python>=4.9.0.80  # Extra modules: face, xfeatures2d etc.
+
+numpy>=1.26.0
+Pillow>=10.0.0
+
+
+# DeepFace (high accuracy embeddings + verification)
+# deepface is optional at runtime; enabling it may require TensorFlow.
+# Install manually in a Python version that supports TensorFlow wheels.
+# deepface==0.0.93
+
+
+
+
+# Optional: High-accuracy face recognition (requires CMake + C++ compiler)
+# Uncomment after installing cmake: sudo apt install cmake build-essential
+# face-recognition==1.3.0
+# dlib==19.24.4
