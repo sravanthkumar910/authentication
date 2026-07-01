@@ -1,0 +1,8 @@
+This folder is required for face-api.js model files.
+
+Place the following files (from the face-api.js model pack) here:
+- tiny_face_detector_model-weights_manifest.json
+- face_landmark_68_model-weights_manifest.json
+- face_recognition_model-weights_manifest.json
+- the corresponding *.bin weight files referenced by those manifests.
+

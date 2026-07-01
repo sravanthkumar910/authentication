@@ -1,0 +1,112 @@
+### FaceAuth Pro - API Samples (copy/paste into VSCode REST Client / Thunder Client)
+### 1) Register
+POST {{base}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "sampleuser1",
+  "email": "sample1@example.com",
+  "password": "testpass123",
+  "full_name": "Sample User 1"
+}
+
+### 2) Login (get ACCESS + REFRESH tokens)
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email_or_username": "sample1@example.com",
+  "password": "testpass123"
+}
+
+### After login, copy the returned:
+### - access_token
+### - refresh_token
+### into the variables below.
+###
+### Set these values manually:
+### @accessToken = "<PASTE_ACCESS_TOKEN_HERE>"
+### @refreshToken = "<PASTE_REFRESH_TOKEN_HERE>"
+
+
+### 3) Protected: GET /api/auth/me
+GET {{base}}/api/auth/me
+Authorization: Bearer {{accessToken}}
+
+### 4) Protected: GET /api/auth/face-status
+GET {{base}}/api/auth/face-status
+Authorization: Bearer {{accessToken}}
+
+### 5) Refresh token
+POST {{base}}/api/auth/refresh
+Authorization: Bearer {{refreshToken}}
+
+### 6) Logout
+POST {{base}}/api/auth/logout
+Authorization: Bearer {{accessToken}}
+
+### 7) Change password
+POST {{base}}/api/auth/change-password
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "old_password": "testpass123",
+  "new_password": "newpass456"
+}
+
+### 8) User: profile
+GET {{base}}/api/users/profile
+Authorization: Bearer {{accessToken}}
+
+### 9) User: update profile
+PUT {{base}}/api/users/profile
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "full_name": "Sample User 1 - Updated"
+}
+
+### 10) User: login history
+GET {{base}}/api/users/login-history?limit=20
+Authorization: Bearer {{accessToken}}
+
+### 11) User: login stats
+GET {{base}}/api/users/stats
+Authorization: Bearer {{accessToken}}
+
+### 12) User: all users (admin view - still protected)
+GET {{base}}/api/users/all?skip=0&limit=50
+Authorization: Bearer {{accessToken}}
+
+### 13) User: deactivate account
+PUT {{base}}/api/users/deactivate
+Authorization: Bearer {{accessToken}}
+
+### 14) User: delete account
+DELETE {{base}}/api/users/delete
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "password": "newpass456"
+}
+
+
+### 15) Face endpoints (NOTE: requires a REAL face image; fake images will return 400)
+### Register face (JWT required)
+POST {{base}}/api/auth/register-face
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data
+
+# form-data:
+#   image: (select a real face JPEG/PNG file)
+
+### Login face (no JWT)
+POST {{base}}/api/auth/login-face
+Content-Type: multipart/form-data
+
+# form-data:
+#   image: (select a real face JPEG/PNG file)
+

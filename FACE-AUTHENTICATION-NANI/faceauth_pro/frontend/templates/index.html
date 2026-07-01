@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>FaceAuth Pro – Biometric Authentication</title>
+<style>
+:root{
+  --bg:#0b0f1a;--surface:#111827;--surface2:#1a2236;--surface3:#222d42;
+  --border:#2a3a58;--accent:#4f8ef7;--accent2:#7c5cfc;--accent3:#06b6d4;
+  --green:#22c55e;--red:#ef4444;--yellow:#f59e0b;
+  --text:#e8edf5;--muted:#7a8ba8;--radius:14px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+
+/* NAV */
+nav{display:flex;align-items:center;justify-content:space-between;padding:.9rem 2rem;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;backdrop-filter:blur(10px)}
+.logo{font-size:1.25rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-right{display:flex;align-items:center;gap:.75rem}
+#nav-user-info{font-size:.85rem;color:var(--muted)}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+
+/* LAYOUT */
+main{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:2rem 1rem}
+.page{width:100%;max-width:560px;display:flex;flex-direction:column;gap:1.25rem}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.75rem;transition:border-color .2s}
+.card:hover{border-color:var(--surface3)}
+.card-title{font-size:1.2rem;font-weight:700;margin-bottom:1.5rem;display:flex;align-items:center;gap:.6rem}
+.card-title .ti{font-size:1.3rem}
+
+/* TABS */
+.tabs{display:flex;background:var(--surface2);border-radius:10px;padding:4px;gap:3px;margin-bottom:1.5rem}
+.tab{flex:1;padding:.55rem;border:none;border-radius:8px;background:transparent;color:var(--muted);font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.02em}
+.tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 2px 12px #4f8ef740}
+
+/* FORM */
+.fg{margin-bottom:.9rem}
+label{display:block;font-size:.75rem;color:var(--muted);margin-bottom:.3rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+input{width:100%;padding:.65rem 1rem;background:var(--surface2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:.95rem;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #4f8ef720}
+input::placeholder{color:var(--muted)}
+
+/* BUTTONS */
+.btn{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;padding:.75rem;border:none;border-radius:10px;font-size:.9rem;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.02em}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 15px #4f8ef730}
+.btn-primary:hover:not(:disabled){box-shadow:0 6px 20px #4f8ef750}
+.btn-success{background:var(--green);color:#fff}
+.btn-danger{background:var(--red);color:#fff}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{width:auto;padding:.4rem .85rem;font-size:.8rem}
+.btn-row{display:flex;gap:.6rem;margin-top:.75rem}
+.btn-row .btn{flex:1}
+.btn-outline{background:transparent;border:1.5px solid var(--accent);color:var(--accent)}
+.btn-outline:hover{background:var(--accent);color:#fff}
+
+/* WEBCAM */
+.cam-wrap{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3;margin-bottom:1rem;border:2px solid var(--border)}
+.cam-wrap video{width:100%;height:100%;object-fit:cover;display:block}
+.cam-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;background:linear-gradient(180deg,#0b0f1acc 0%,#0b0f1a 100%)}
+.scan-ring{width:150px;height:150px;border-radius:50%;border:2.5px solid var(--accent);box-shadow:0 0 30px #4f8ef740,inset 0 0 30px #4f8ef710;animation:scanpulse 2s ease-in-out infinite}
+@keyframes scanpulse{0%,100%{box-shadow:0 0 30px #4f8ef740,inset 0 0 30px #4f8ef710}50%{box-shadow:0 0 50px #4f8ef780,inset 0 0 50px #4f8ef730}}
+.scan-text{color:var(--muted);font-size:.85rem;text-align:center}
+.cam-badge{position:absolute;top:.75rem;right:.75rem;background:#000a;backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:20px;padding:.25rem .7rem;font-size:.75rem;font-weight:700;display:flex;align-items:center;gap:.35rem}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .65rem;border-radius:20px;font-size:.75rem;font-weight:700}
+.badge-green{background:#22c55e20;color:var(--green);border:1px solid #22c55e40}
+.badge-red{background:#ef444420;color:var(--red);border:1px solid #ef444440}
+.badge-yellow{background:#f59e0b20;color:var(--yellow);border:1px solid #f59e0b40}
+.badge-blue{background:#4f8ef720;color:var(--accent);border:1px solid #4f8ef740}
+
+/* INFO GRID */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.25rem}
+.info-cell{background:var(--surface2);border-radius:10px;padding:.85rem 1rem;border:1px solid var(--border)}
+.info-cell .lbl{font-size:.7rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.25rem}
+.info-cell .val{font-size:1rem;font-weight:700}
+
+/* LOG LIST */
+.log-list{display:flex;flex-direction:column;gap:.5rem;max-height:320px;overflow-y:auto}
+.log-list::-webkit-scrollbar{width:4px}
+.log-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.log-item{display:grid;grid-template-columns:8px 1fr auto;align-items:center;gap:.75rem;background:var(--surface2);border-radius:9px;padding:.65rem 1rem;font-size:.82rem;border:1px solid var(--border)}
+.log-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.log-info{display:flex;flex-direction:column;gap:.1rem}
+.log-method{font-weight:700;text-transform:capitalize;color:var(--text)}
+.log-note{font-size:.75rem;color:var(--muted)}
+.log-time{color:var(--muted);font-size:.75rem;white-space:nowrap}
+
+/* STAT CARDS */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-bottom:1.25rem}
+.stat-card{background:var(--surface2);border-radius:10px;padding:.75rem;text-align:center;border:1px solid var(--border)}
+.stat-num{font-size:1.5rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-lbl{font-size:.7rem;color:var(--muted);margin-top:.15rem}
+
+/* DIVIDER */
+hr{border:none;border-top:1px solid var(--border);margin:.5rem 0}
+
+/* TOAST */
+#toast{position:fixed;bottom:1.5rem;right:1.5rem;padding:.8rem 1.2rem;border-radius:12px;font-size:.88rem;font-weight:600;opacity:0;transform:translateY(10px) scale(.97);transition:all .3s;pointer-events:none;max-width:340px;z-index:9999;backdrop-filter:blur(10px);box-shadow:0 8px 32px #0008}
+#toast.show{opacity:1;transform:translateY(0) scale(1)}
+#toast.success{background:#22c55e20;border:1px solid #22c55e60;color:var(--green)}
+#toast.error{background:#ef444420;border:1px solid #ef444460;color:var(--red)}
+#toast.info{background:var(--surface2);border:1px solid var(--border);color:var(--text)}
+#toast.warn{background:#f59e0b20;border:1px solid #f59e0b60;color:var(--yellow)}
+
+/* SPINNER */
+.spinner{width:18px;height:18px;border:2.5px solid #ffffff50;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ALERT */
+.alert{padding:.75rem 1rem;border-radius:9px;font-size:.85rem;margin-bottom:1rem;display:flex;align-items:flex-start;gap:.5rem}
+.alert-info{background:#4f8ef715;border:1px solid #4f8ef740;color:var(--accent)}
+.alert-warn{background:#f59e0b15;border:1px solid #f59e0b40;color:var(--yellow)}
+
+.hidden{display:none!important}
+.section-title{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">⬡ FaceAuth Pro</div>
+  <div class="nav-right">
+    <span id="nav-user-info" class="hidden"></span>
+    <div id="nav-live" class="nav-dot hidden"></div>
+    <button id="btn-logout" class="btn btn-ghost btn-sm hidden" onclick="logout()">Sign out</button>
+  </div>
+</nav>
+
+<main>
+<div class="page">
+
+<!-- ════════════════════════════════════════════════════════ -->
+<!-- AUTH PAGE -->
+<!-- ════════════════════════════════════════════════════════ -->
+<div id="page-auth">
+
+  <div class="card">
+    <div class="card-title"><span class="ti">🔐</span> Sign in to FaceAuth Pro</div>
+
+    <div class="tabs">
+      <button class="tab active" id="tab-login-btn"    onclick="switchTab('login')">🔑 Password</button>
+      <button class="tab"        id="tab-face-btn"     onclick="switchTab('face')">👤 Face Login</button>
+      <button class="tab"        id="tab-register-btn" onclick="switchTab('register')">✨ Register</button>
+    </div>
+
+    <!-- PASSWORD LOGIN -->
+    <div id="tab-login">
+      <div class="fg">
+        <label>Email or Username</label>
+        <input id="li-ident" type="text" placeholder="you@example.com or username" autocomplete="username"/>
+      </div>
+      <div class="fg">
+        <label>Password</label>
+        <input id="li-pw" type="password" placeholder="••••••••" autocomplete="current-password"/>
+      </div>
+      <button class="btn btn-primary" id="btn-login" onclick="doLogin()">
+        <span>Sign In</span>
+      </button>
+    </div>
+
+    <!-- FACE LOGIN -->
+    <div id="tab-face" class="hidden">
+      <div class="alert alert-info">
+        📷 Position your face in the centre of the frame, then click <strong>Authenticate</strong>.
+        Make sure you have registered your face first.
+      </div>
+      <div class="cam-wrap">
+        <video id="vid-login" autoplay playsinline muted></video>
+        <div id="ol-login" class="cam-overlay">
+          <div class="scan-ring"></div>
+          <p class="scan-text">Click Start Camera to begin</p>
+        </div>
+      </div>
+      <div id="face-count-badge" class="hidden" style="margin-bottom:.75rem;text-align:center"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost"    id="btn-cam-start"  onclick="startCam('login')">📷 Start Camera</button>
+        <button class="btn btn-primary hidden" id="btn-face-auth"  onclick="doFaceLogin()">🔍 Authenticate</button>
+      </div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="tab-register" class="hidden">
+      <div class="fg">
+        <label>Full Name</label>
+        <input id="re-name" type="text" placeholder="Your full name" autocomplete="name"/>
+      </div>
+      <div class="fg">
+        <label>Username</label>
+        <input id="re-user" type="text" placeholder="nallamangala" autocomplete="username"/>
+      </div>
+      <div class="fg">
+        <label>Email</label>
+        <input id="re-email" type="email" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="fg">
+        <label>Password <span style="color:var(--muted);font-weight:400">(min 6 chars)</span></label>
+        <input id="re-pw" type="password" placeholder="••••••••" autocomplete="new-password"/>
+      </div>
+      <button class="btn btn-primary" id="btn-register" onclick="doRegister()">
+        <span>Create Account</span>
+      </button>
+    </div>
+  </div>
+
+</div><!-- /page-auth -->
+
+<!-- ════════════════════════════════════════════════════════ -->
+<!-- DASHBOARD PAGE -->
+<!-- ════════════════════════════════════════════════════════ -->
+<div id="page-dash" class="hidden">
+
+  <!-- Profile -->
+  <div class="card">
+    <div class="card-title"><span class="ti">👤</span> My Profile</div>
+    <div class="info-grid">
+      <div class="info-cell"><div class="lbl">Username</div><div class="val" id="d-username">—</div></div>
+      <div class="info-cell"><div class="lbl">Full Name</div><div class="val" id="d-fullname">—</div></div>
+      <div class="info-cell"><div class="lbl">Email</div><div class="val" id="d-email" style="font-size:.85rem">—</div></div>
+      <div class="info-cell"><div class="lbl">Face Auth</div><div class="val" id="d-face">—</div></div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num" id="s-total">0</div><div class="stat-lbl">Total Logins</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-face">0</div><div class="stat-lbl">Face Logins</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-pw">0</div><div class="stat-lbl">Password Logins</div></div>
+    </div>
+  </div>
+
+  <!-- Face Registration -->
+  <div class="card">
+    <div class="card-title"><span class="ti">🤳</span> Face Registration</div>
+    <div class="alert alert-info" style="margin-bottom:1rem">
+      Register your face once to enable <strong>one-click biometric login</strong>.
+      Only a 128-d numeric descriptor is stored — no raw images.
+    </div>
+    <div class="cam-wrap">
+      <video id="vid-register" autoplay playsinline muted></video>
+      <div id="ol-register" class="cam-overlay">
+        <div class="scan-ring"></div>
+        <p class="scan-text">Click Open Camera to begin</p>
+      </div>
+      <div id="cam-live-badge" class="cam-badge hidden">
+        <div class="live-dot"></div><span>LIVE</span>
+      </div>
+    </div>
+    <div id="face-detect-info" class="hidden" style="margin-bottom:.75rem;text-align:center"></div>
+    <div class="btn-row">
+      <button class="btn btn-ghost"          id="btn-cam2-open"   onclick="startCam('register')">📷 Open Camera</button>
+      <button class="btn btn-success hidden" id="btn-capture"     onclick="registerFace()">✅ Register Face</button>
+      <button class="btn btn-danger  btn-sm" id="btn-rm-face"     onclick="removeFace()">🗑</button>
+    </div>
+  </div>
+
+  <!-- Change Password -->
+  <div class="card">
+    <div class="card-title"><span class="ti">🔑</span> Change Password</div>
+    <div class="fg">
+      <label>Current Password</label>
+      <input id="cp-old" type="password" placeholder="Current password"/>
+    </div>
+    <div class="fg">
+      <label>New Password</label>
+      <input id="cp-new" type="password" placeholder="New password (min 6 chars)"/>
+    </div>
+    <button class="btn btn-outline" onclick="changePassword()">Update Password</button>
+  </div>
+
+  <!-- Login History -->
+  <div class="card">
+    <div class="card-title"><span class="ti">📋</span> Login History</div>
+    <div id="log-list" class="log-list">
+      <div style="color:var(--muted);font-size:.88rem;padding:.5rem">Loading…</div>
+    </div>
+  </div>
+
+</div><!-- /page-dash -->
+
+</div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+/* ════════════════════════════════════════════════════════
+   CONFIG
+═══════════════════════════════════════════════════════ */
+const API  = '';           // Same origin – change to http://localhost:5000 if separate
+let TOKEN  = localStorage.getItem('fa_token');
+let streams = {};          // { login: MediaStream, register: MediaStream }
+
+/* ════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', async () => {
+  if (TOKEN) {
+    const ok = await loadDashboard();
+    if (!ok) { TOKEN = null; localStorage.removeItem('fa_token'); }
+  }
+});
+
+/* ════════════════════════════════════════════════════════
+   API HELPERS
+═══════════════════════════════════════════════════════ */
+async function api(path, opts = {}) {
+  if (TOKEN) opts.headers = { ...(opts.headers||{}), Authorization: `Bearer ${TOKEN}` };
+  try {
+    const r    = await fetch(API + path, opts);
+    const data = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, data };
+  } catch (e) {
+    return { ok: false, status: 0, data: { error: 'Network error' } };
+  }
+}
+
+async function apiJson(path, body, method = 'POST') {
+  return api(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+/* ════════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════ */
+let _tt;
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className   = `show ${type}`;
+  clearTimeout(_tt);
+  _tt = setTimeout(() => el.className = '', 3800);
+}
+
+/* ════════════════════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════════════════ */
+function switchTab(name) {
+  ['login','face','register'].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== name);
+    document.getElementById(`tab-${t}-btn`).classList.toggle('active', t === name);
+  });
+  if (name !== 'face') stopCam('login');
+}
+
+/* ════════════════════════════════════════════════════════
+   LOADING STATE
+═══════════════════════════════════════════════════════ */
+function setLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  btn.disabled = loading;
+  if (loading) {
+    btn._orig = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner"></span> Please wait…';
+  } else {
+    btn.innerHTML = btn._orig || btn.innerHTML;
+  }
+}
+
+/* ════════════════════════════════════════════════════════
+   AUTH ACTIONS
+═══════════════════════════════════════════════════════ */
+async function doRegister() {
+  const body = {
+    full_name: document.getElementById('re-name').value.trim(),
+    username:  document.getElementById('re-user').value.trim(),
+    email:     document.getElementById('re-email').value.trim(),
+    password:  document.getElementById('re-pw').value,
+  };
+  setLoading('btn-register', true);
+  const { ok, data } = await apiJson('/api/auth/register', body);
+  setLoading('btn-register', false);
+  if (!ok) return toast(data.error || 'Registration failed', 'error');
+  TOKEN = data.access_token;
+  localStorage.setItem('fa_token', TOKEN);
+  toast('Account created! Welcome 🎉', 'success');
+  await loadDashboard(data.user);
+}
+
+async function doLogin() {
+  const body = {
+    email_or_username: document.getElementById('li-ident').value.trim(),
+    password:          document.getElementById('li-pw').value,
+  };
+  setLoading('btn-login', true);
+  const { ok, data } = await apiJson('/api/auth/login', body);
+  setLoading('btn-login', false);
+  if (!ok) return toast(data.error || 'Login failed', 'error');
+  TOKEN = data.access_token;
+  localStorage.setItem('fa_token', TOKEN);
+  toast('Welcome back! ✅', 'success');
+  await loadDashboard(data.user);
+}
+
+async function doFaceLogin() {
+  const blob = await captureFrame('vid-login');
+  if (!blob) return toast('Could not capture frame from camera', 'error');
+  setLoading('btn-face-auth', true);
+  const fd = new FormData();
+  fd.append('image', blob, 'face.jpg');
+  const { ok, data } = await api('/api/auth/login-face', { method: 'POST', body: fd });
+  setLoading('btn-face-auth', false);
+  if (!ok) return toast(data.error || 'Face not recognised', 'error');
+  TOKEN = data.access_token;
+  localStorage.setItem('fa_token', TOKEN);
+  stopCam('login');
+  toast(`${data.message}`, 'success');
+  await loadDashboard(data.user);
+}
+
+async function registerFace() {
+  const blob = await captureFrame('vid-register');
+  if (!blob) return toast('Could not capture frame', 'error');
+  setLoading('btn-capture', true);
+  const fd = new FormData();
+  fd.append('image', blob, 'face.jpg');
+  const { ok, data } = await api('/api/auth/register-face', { method: 'POST', body: fd });
+  setLoading('btn-capture', false);
+  if (!ok) return toast(data.error || 'Face registration failed', 'error');
+  toast('Face registered! Face Login is now active ✅', 'success');
+  document.getElementById('d-face').innerHTML = '<span class="badge badge-green">✔ Registered</span>';
+  stopCam('register');
+}
+
+async function removeFace() {
+  if (!confirm('Remove your face data? You will need to register again for face login.')) return;
+  const { ok, data } = await api('/api/auth/remove-face', { method: 'DELETE' });
+  if (!ok) return toast(data.error || 'Failed', 'error');
+  toast('Face data removed', 'warn');
+  document.getElementById('d-face').innerHTML = '<span class="badge badge-red">✘ Not registered</span>';
+}
+
+async function changePassword() {
+  const old = document.getElementById('cp-old').value;
+  const nw  = document.getElementById('cp-new').value;
+  if (!old || !nw) return toast('Both fields are required', 'warn');
+  const { ok, data } = await apiJson('/api/auth/change-password',
+    { old_password: old, new_password: nw });
+  if (!ok) return toast(data.error || 'Failed', 'error');
+  toast('Password updated ✅', 'success');
+  document.getElementById('cp-old').value = '';
+  document.getElementById('cp-new').value = '';
+}
+
+function logout() {
+  api('/api/auth/logout', { method: 'POST' });
+  TOKEN = null;
+  localStorage.removeItem('fa_token');
+  stopCam('login'); stopCam('register');
+  document.getElementById('page-auth').classList.remove('hidden');
+  document.getElementById('page-dash').classList.add('hidden');
+  document.getElementById('nav-user-info').classList.add('hidden');
+  document.getElementById('nav-live').classList.add('hidden');
+  document.getElementById('btn-logout').classList.add('hidden');
+  switchTab('login');
+  toast('Signed out', 'info');
+}
+
+/* ════════════════════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════════════════ */
+async function loadDashboard(user) {
+  if (!user) {
+    const { ok, data } = await api('/api/auth/me');
+    if (!ok) return false;
+    user = data.user;
+  }
+
+  document.getElementById('page-auth').classList.add('hidden');
+  document.getElementById('page-dash').classList.remove('hidden');
+  document.getElementById('nav-user-info').textContent = `@${user.username}`;
+  document.getElementById('nav-user-info').classList.remove('hidden');
+  document.getElementById('nav-live').classList.remove('hidden');
+  document.getElementById('btn-logout').classList.remove('hidden');
+
+  document.getElementById('d-username').textContent = user.username;
+  document.getElementById('d-fullname').textContent = user.full_name || '—';
+  document.getElementById('d-email').textContent    = user.email;
+  document.getElementById('d-face').innerHTML       = user.face_registered
+    ? '<span class="badge badge-green">✔ Registered</span>'
+    : '<span class="badge badge-red">✘ Not registered</span>';
+
+  loadStats();
+  loadHistory();
+  return true;
+}
+
+async function loadStats() {
+  const { ok, data } = await api('/api/users/stats');
+  if (!ok) return;
+  const s = data.stats || {};
+  document.getElementById('s-total').textContent = s.total         || 0;
+  document.getElementById('s-face').textContent  = s.face_logins   || 0;
+  document.getElementById('s-pw').textContent    = s.password_logins || 0;
+}
+
+async function loadHistory() {
+  const { ok, data } = await api('/api/users/login-history?limit=20');
+  const el = document.getElementById('log-list');
+  if (!ok || !data.logs?.length) {
+    el.innerHTML = '<div style="color:var(--muted);font-size:.85rem;padding:.5rem">No login history yet.</div>';
+    return;
+  }
+  const icons = { password:'🔑', face:'👤', register:'✨', logout:'🚪',
+                  change_password:'🔐', face_register:'📸', face_remove:'🗑', default:'📝' };
+  el.innerHTML = data.logs.map(l => `
+    <div class="log-item">
+      <div class="log-dot" style="background:${l.success?'var(--green)':'var(--red)'}"></div>
+      <div class="log-info">
+        <div class="log-method">${icons[l.method]||icons.default} ${l.method.replace('_',' ')}</div>
+        <div class="log-note">${l.success ? '✔ Success' : '✘ Failed'} ${l.note ? '· '+l.note : ''}</div>
+      </div>
+      <div class="log-time">${new Date(l.timestamp).toLocaleString()}</div>
+    </div>
+  `).join('');
+}
+
+/* ════════════════════════════════════════════════════════
+   WEBCAM
+═══════════════════════════════════════════════════════ */
+async function startCam(which) {
+  const videoId   = which === 'login' ? 'vid-login' : 'vid-register';
+  const overlayId = which === 'login' ? 'ol-login'  : 'ol-register';
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+    });
+    stopCam(which);
+    streams[which] = s;
+    const vid = document.getElementById(videoId);
+    vid.srcObject = s;
+    document.getElementById(overlayId).classList.add('hidden');
+
+    if (which === 'login') {
+      document.getElementById('btn-cam-start').classList.add('hidden');
+      document.getElementById('btn-face-auth').classList.remove('hidden');
+      // Live face count check
+      startFaceCountChecker(vid, 'face-count-badge');
+    } else {
+      document.getElementById('btn-cam2-open').classList.add('hidden');
+      document.getElementById('btn-capture').classList.remove('hidden');
+      document.getElementById('cam-live-badge').classList.remove('hidden');
+      startFaceCountChecker(vid, 'face-detect-info');
+    }
+  } catch (e) {
+    toast('Camera access denied. Please allow camera permissions.', 'error');
+  }
+}
+
+function stopCam(which) {
+  if (streams[which]) {
+    streams[which].getTracks().forEach(t => t.stop());
+    delete streams[which];
+  }
+  if (which === 'login') {
+    const vid = document.getElementById('vid-login');
+    if (vid) vid.srcObject = null;
+    document.getElementById('btn-cam-start')?.classList.remove('hidden');
+    document.getElementById('btn-face-auth')?.classList.add('hidden');
+    document.getElementById('ol-login')?.classList.remove('hidden');
+  } else {
+    const vid = document.getElementById('vid-register');
+    if (vid) vid.srcObject = null;
+    document.getElementById('btn-cam2-open')?.classList.remove('hidden');
+    document.getElementById('btn-capture')?.classList.add('hidden');
+    document.getElementById('cam-live-badge')?.classList.add('hidden');
+  }
+}
+
+async function captureFrame(videoId) {
+  const vid = document.getElementById(videoId);
+  if (!vid || !vid.srcObject) return null;
+  const c = document.createElement('canvas');
+  c.width  = vid.videoWidth  || 640;
+  c.height = vid.videoHeight || 480;
+  c.getContext('2d').drawImage(vid, 0, 0);
+  return new Promise(resolve => c.toBlob(resolve, 'image/jpeg', 0.92));
+}
+
+/* Live face count (calls /api/auth/detect-faces every 2s) */
+let _faceTimer = null;
+function startFaceCountChecker(vid, badgeId) {
+  clearInterval(_faceTimer);
+  const badge = document.getElementById(badgeId);
+  if (!badge) return;
+  badge.classList.remove('hidden');
+
+  _faceTimer = setInterval(async () => {
+    if (!vid.srcObject) { clearInterval(_faceTimer); return; }
+    const c = document.createElement('canvas');
+    c.width = 320; c.height = 240;
+    c.getContext('2d').drawImage(vid, 0, 0, 320, 240);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.7));
+    const fd = new FormData();
+    fd.append('image', blob, 'check.jpg');
+    try {
+      const r    = await fetch(API + '/api/auth/detect-faces', { method: 'POST', body: fd });
+      const data = await r.json();
+      const n    = data.face_count ?? 0;
+      if (n === 0)
+        badge.innerHTML = '<span class="badge badge-red">👤 No face detected</span>';
+      else if (n === 1)
+        badge.innerHTML = '<span class="badge badge-green">✔ 1 face detected – ready!</span>';
+      else
+        badge.innerHTML = `<span class="badge badge-yellow">⚠ ${n} faces – show only 1</span>`;
+    } catch { /* ignore network errors in the checker */ }
+  }, 2000);
+}
+</script>
+</body>
+</html>

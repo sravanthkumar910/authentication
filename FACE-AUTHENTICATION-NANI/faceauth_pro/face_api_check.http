@@ -1,0 +1,70 @@
+### FaceAuth Pro — Face API Check (Quick Test)
+### Use in VSCode REST Client / Thunder Client
+### Requirements: Use a REAL face image for success (fake images will return 400)
+
+@base = http://localhost:5000
+@accessToken = "<PASTE_ACCESS_TOKEN_HERE>"
+
+### 0) (Optional) Register + Login
+### Run api_samples.http for full flow.
+### Here we only check face APIs once you already have accessToken.
+
+### 1) Detect faces (PUBLIC) — this verifies your image is readable
+POST {{base}}/api/auth/detect-faces
+Content-Type: multipart/form-data
+
+# form-data:
+#   image: (select a REAL face JPEG/PNG)
+### Expected:
+### - success true
+### - face_count: 1 (best case) OR 0/multiple
+### If face_count==0 -> face detection failed (image problem / threshold)
+
+### 2) Register face (JWT required)
+POST {{base}}/api/auth/register-face
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data
+
+# form-data:
+#   image: (select the SAME REAL face JPEG/PNG)
+### Expected if DeepFace unavailable:
+### - may succeed using OpenCV/HOG fallback
+### - success true and user.face_registered == true
+### If image has no detectable face:
+### - HTTP 400 with {"success": false, "error": "...No face detected..."}
+
+### 3) Check face-status (JWT required)
+GET {{base}}/api/auth/face-status
+Authorization: Bearer {{accessToken}}
+### Expected:
+### - face_registered: true/false
+### - face_method: "deepface" (if DeepFace works) or "opencv_hog" (fallback)
+
+### 4) Login face (NO JWT) — this is your final “is face auth working?”
+POST {{base}}/api/auth/login-face
+Content-Type: multipart/form-data
+
+# form-data:
+#   image: (select the SAME REAL face as in step 2)
+### Expected:
+### - HTTP 200 with success true
+### - access_token, user, match_confidence, match_distance
+### If mismatch or not registered:
+### - HTTP 401 with Face not recognised
+### If image isn’t a face:
+### - HTTP 400 with encoding/no-face errors
+
+### 5) Remove face (JWT required)
+DELETE {{base}}/api/auth/remove-face
+Authorization: Bearer {{accessToken}}
+### Expected:
+### - success true and face_registered becomes false
+
+### 6) (Optional) Login face again after removal (should fail)
+POST {{base}}/api/auth/login-face
+Content-Type: multipart/form-data
+
+# form-data:
+#   image: (REAL face image)
+### Expected:
+### - HTTP 404 (No registered faces) or 401 (Face not recognised)
